@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body { width: 340px; font: 13px system-ui, sans-serif; margin: 12px; }
+    button { margin: 4px 4px 4px 0; padding: 6px 10px; }
+    #list { max-height: 160px; overflow: auto; font-size: 11px; background: #8881; padding: 6px; margin-top: 8px; white-space: pre; }
+    #status { margin-top: 8px; min-height: 1.4em; }
+    label { display: block; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <strong>Tabs → Watch Later</strong>
+  <div>
+    <button id="live">Scan open tabs</button>
+    <button id="file">Import Sidebery JSON…</button>
+    <input type="file" id="picker" accept=".json" multiple hidden>
+  </div>
+  <div id="list">No videos collected yet.</div>
+  <label><input type="checkbox" id="close"> Close tabs after they're saved</label>
+  <div>
+    <button id="go" disabled>Add to Watch Later</button>
+  </div>
+  <div id="status"></div>
+  <script src="lib/extract.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

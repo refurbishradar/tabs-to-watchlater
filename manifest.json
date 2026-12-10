@@ -1,0 +1,17 @@
+{
+  "manifest_version": 2,
+  "name": "Tabs to Watch Later",
+  "version": "0.1.0",
+  "description": "Collect YouTube videos from open/unloaded tabs and Sidebery exports and add them to Watch Later.",
+  "browser_specific_settings": { "gecko": { "id": "tabs-to-watchlater@local" } },
+  "permissions": ["tabs", "storage", "https://www.youtube.com/*"],
+  "background": { "scripts": ["lib/extract.js", "background.js"] },
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "browser_action": { "default_title": "Tabs to Watch Later", "default_popup": "popup.html" }
+}
