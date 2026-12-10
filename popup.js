@@ -33,7 +33,7 @@ $("#go").onclick = async () => {
   $("#go").disabled = true;
   $("#status").textContent = `Adding ${ids.length} videos…`;
   try {
-    const res = await browser.runtime.sendMessage({ type: "add", ids, dupes, source, closeTabs: $("#close").checked });
+    const res = await browser.runtime.sendMessage({ type: "add", ids, dupes, source, checkList: $("#chk").checked, closeTabs: $("#close").checked });
     const ok = res.filter((r) => r.ok && !r.skipped).length;
     const skipped = res.filter((r) => r.skipped).length;
     const bad = res.filter((r) => !r.ok);
@@ -78,3 +78,18 @@ $("#reset").onclick = async () => {
 };
 
 renderHistory();
+
+$("#exportwl").onclick = async () => {
+  $("#status").textContent = "Reading your Watch Later list…";
+  try {
+    const r = await browser.runtime.sendMessage({ type: "export-wl" });
+    if (r.error) throw new Error(r.error);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(r.items, null, 2)], { type: "application/json" }));
+    a.download = "watchlater.json";
+    a.click();
+    $("#status").textContent = `Exported ${r.items.length} videos from Watch Later.`;
+  } catch (e) {
+    $("#status").textContent = "Export failed: " + e.message;
+  }
+};

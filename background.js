@@ -33,18 +33,35 @@ async function getAdded() {
   return (await browser.storage.local.get("added")).added || {};
 }
 
-async function addAll(ids, { closeTabs, dupes = 0, source = "" }) {
+async function withYtTab(fn) {
+  const { tab, created } = await ytTab();
+  try {
+    return await fn(tab.id);
+  } finally {
+    if (created) browser.tabs.remove(tab.id);
+  }
+}
+
+async function addAll(ids, { closeTabs, dupes = 0, source = "", checkList = true }) {
   const added = await getAdded();
-  const todo = ids.filter((id) => !added[id]);
-  const skipped = ids.filter((id) => added[id]);
+  let skipped = ids.filter((id) => added[id]);
+  let todo = ids.filter((id) => !added[id]);
   let results = [];
+  let note = "";
   if (todo.length) {
-    const { tab, created } = await ytTab();
-    try {
-      results = await browser.tabs.sendMessage(tab.id, { type: "wl-add", ids: todo });
-    } finally {
-      if (created) browser.tabs.remove(tab.id);
-    }
+    await withYtTab(async (tabId) => {
+      if (checkList) {
+        // Skip anything already in Watch Later, however it got there.
+        const r = await browser.tabs.sendMessage(tabId, { type: "wl-list" });
+        if (r.items) {
+          const inWL = new Set(r.items.map((i) => i.id));
+          const now = Date.now();
+          for (const id of todo) if (inWL.has(id)) { added[id] = now; skipped.push(id); }
+          todo = todo.filter((id) => !inWL.has(id));
+        } else note = "list check failed: " + r.error;
+      }
+      if (todo.length) results = await browser.tabs.sendMessage(tabId, { type: "wl-add", ids: todo });
+    });
     const now = Date.now();
     for (const r of results) if (r.ok) added[r.id] = now;
     await browser.storage.local.set({ added });
@@ -60,7 +77,7 @@ async function addAll(ids, { closeTabs, dupes = 0, source = "" }) {
     alreadyAdded: skipped.length,
     dupesRemoved: dupes,
     failed: failed.length,
-    firstError: failed.length ? failed[0].error || "" : "",
+    firstError: failed.length ? failed[0].error || "" : note,
   });
   await browser.storage.local.set({ runs: runs.slice(-200) });
   if (closeTabs) {
@@ -74,7 +91,9 @@ async function addAll(ids, { closeTabs, dupes = 0, source = "" }) {
 
 browser.runtime.onMessage.addListener((msg) => {
   if (msg.type === "live-ids") return idsFromLiveTabs().then((r) => r.raw);
+  if (msg.type === "export-wl")
+    return withYtTab((tabId) => browser.tabs.sendMessage(tabId, { type: "wl-list" }));
   if (msg.type === "history") return browser.storage.local.get(["added", "runs"]);
   if (msg.type === "clear-added") return browser.storage.local.remove(["added", "runs"]);
-  if (msg.type === "add") return addAll(msg.ids, { closeTabs: !!msg.closeTabs, dupes: msg.dupes || 0, source: msg.source || "" });
+  if (msg.type === "add") return addAll(msg.ids, { closeTabs: !!msg.closeTabs, dupes: msg.dupes || 0, checkList: msg.checkList !== false, source: msg.source || "" });
 });
