@@ -12,7 +12,7 @@ async function idsFromLiveTabs() {
 }
 
 async function ytTab() {
-  const [existing] = await browser.tabs.query({ url: "https://www.youtube.com/*" });
+  const [existing] = await browser.tabs.query({ url: "https://www.youtube.com/*", discarded: false });
   if (existing) return { tab: existing, created: false };
   const tab = await browser.tabs.create({ url: "https://www.youtube.com/", active: false });
   await new Promise((resolve) => {
@@ -98,8 +98,12 @@ async function addAll(ids, { closeTabs, dupes = 0, source = "", checkList = true
 browser.runtime.onMessage.addListener((msg) => {
   if (msg.type === "live-ids") return idsFromLiveTabs().then((r) => r.raw);
   if (msg.type === "export-wl")
-    return withYtTab((tabId) => browser.tabs.sendMessage(tabId, { type: "wl-list" }));
+    return withYtTab((tabId) => browser.tabs.sendMessage(tabId, { type: "wl-list" })).catch((e) => ({
+      error: "background: " + String((e && e.message) || e),
+    }));
   if (msg.type === "history") return browser.storage.local.get(["added", "runs"]);
   if (msg.type === "clear-added") return browser.storage.local.remove(["added", "runs"]);
-  if (msg.type === "add") return addAll(msg.ids, { closeTabs: !!msg.closeTabs, dupes: msg.dupes || 0, checkList: msg.checkList !== false, source: msg.source || "" });
+  if (msg.type === "add") return addAll(msg.ids, { closeTabs: !!msg.closeTabs, dupes: msg.dupes || 0, checkList: msg.checkList !== false, source: msg.source || "" }).catch((e) =>
+    msg.ids.map((id) => ({ id, ok: false, error: "background: " + String((e && e.message) || e) }))
+  );
 });
