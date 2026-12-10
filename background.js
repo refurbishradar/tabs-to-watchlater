@@ -36,6 +36,12 @@ async function getAdded() {
 async function withYtTab(fn) {
   const { tab, created } = await ytTab();
   try {
+    // Tabs opened before the add-on loaded have no content script; inject it.
+    try {
+      await browser.tabs.sendMessage(tab.id, { type: "ping" });
+    } catch {
+      await browser.tabs.executeScript(tab.id, { file: "content.js" });
+    }
     return await fn(tab.id);
   } finally {
     if (created) browser.tabs.remove(tab.id);
