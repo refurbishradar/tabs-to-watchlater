@@ -43,6 +43,7 @@ $("#go").onclick = async () => {
     $("#list").textContent = ids.map((i) => "youtu.be/" + i).join("\n") || "Queue empty.";
     $("#go").disabled = !ids.length;
     dupes = 0;
+    $("#bar").hidden = true;
     renderHistory();
   } catch (e) {
     $("#status").textContent = "Error: " + e.message;
@@ -93,3 +94,11 @@ $("#exportwl").onclick = async () => {
     $("#status").textContent = "Export failed: " + e.message;
   }
 };
+
+browser.runtime.onMessage.addListener((m) => {
+  if (m.type !== "progress") return;
+  $("#bar").hidden = false;
+  $("#bar").max = m.total;
+  $("#bar").value = m.done;
+  $("#status").textContent = `Adding ${m.done + 1}/${m.total}: youtu.be/${m.id}`;
+});

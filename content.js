@@ -129,6 +129,7 @@ browser.runtime.onMessage.addListener((msg) => {
   return (async () => {
     const results = [];
     for (const id of msg.ids) {
+      browser.runtime.sendMessage({ type: "progress", done: results.length, total: msg.ids.length, id }).catch(() => {});
       try {
         await addToWatchLater(id);
         results.push({ id, ok: true });

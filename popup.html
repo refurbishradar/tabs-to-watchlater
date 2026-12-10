@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <style>
-    body { width: 340px; font: 13px system-ui, sans-serif; margin: 12px; }
+    body { max-width: 640px; font: 13px system-ui, sans-serif; margin: 12px; }
     button { margin: 4px 4px 4px 0; padding: 6px 10px; }
-    #list { max-height: 160px; overflow: auto; font-size: 11px; background: #8881; padding: 6px; margin-top: 8px; white-space: pre; }
+    #list { max-height: 220px; overflow: auto; font-size: 11px; background: #8881; padding: 6px; margin-top: 8px; white-space: pre; }
     #status { margin-top: 8px; min-height: 1.4em; }
     label { display: block; margin-top: 6px; }
   </style>
@@ -23,6 +23,7 @@
   <div>
     <button id="go" disabled>Add to Watch Later</button>
   </div>
+  <progress id="bar" value="0" max="1" hidden style="width:100%"></progress>
   <div id="status"></div>
   <hr>
   <div id="stats">Loading history…</div>

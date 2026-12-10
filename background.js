@@ -107,3 +107,15 @@ browser.runtime.onMessage.addListener((msg) => {
     msg.ids.map((id) => ({ id, ok: false, error: "background: " + String((e && e.message) || e) }))
   );
 });
+
+// Toolbar click opens the UI in a tab (a popup closes when the file picker opens).
+browser.browserAction.onClicked.addListener(async () => {
+  const url = browser.runtime.getURL("popup.html");
+  const [existing] = await browser.tabs.query({ url });
+  if (existing) {
+    await browser.tabs.update(existing.id, { active: true });
+    await browser.windows.update(existing.windowId, { focused: true });
+  } else {
+    await browser.tabs.create({ url });
+  }
+});
